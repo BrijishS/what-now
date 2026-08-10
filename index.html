@@ -1,0 +1,2755 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WHAT NOW? — Smart Activity Recommendation Engine</title>
+    <meta name="description" content="Don't know what to do? Let What Now? decide. Intelligent, mood-based activity recommendations in seconds.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* ============================================================
+           DESIGN SYSTEM & CSS VARIABLES
+           ============================================================ */
+        :root {
+            --bg-primary: #0F172A;
+            --bg-secondary: #111827;
+            --card-bg: #1E293B;
+            --card-hover: #24334C;
+            --card-border: rgba(255, 255, 255, 0.08);
+            --card-border-active: #6366F1;
+            
+            --accent-primary: #6366F1;
+            --accent-primary-hover: #4F46E5;
+            --accent-secondary: #8B5CF6;
+            --accent-glow: rgba(99, 102, 241, 0.3);
+            
+            --success: #22C55E;
+            --success-glow: rgba(34, 197, 94, 0.25);
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --text-dim: #64748B;
+            
+            --glass-bg: rgba(30, 41, 59, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.12);
+            --glass-nav: rgba(15, 23, 42, 0.85);
+            
+            --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+            --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+            --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+            --shadow-glow: 0 0 30px rgba(99, 102, 241, 0.45);
+            
+            --radius-sm: 8px;
+            --radius-md: 14px;
+            --radius-lg: 20px;
+            --radius-full: 9999px;
+            
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #F8FAFC;
+            --bg-secondary: #F1F5F9;
+            --card-bg: #FFFFFF;
+            --card-hover: #F8FAFC;
+            --card-border: rgba(0, 0, 0, 0.08);
+            --card-border-active: #4F46E5;
+            
+            --accent-primary: #4F46E5;
+            --accent-primary-hover: #4338CA;
+            --accent-secondary: #7C3AED;
+            --accent-glow: rgba(79, 70, 229, 0.2);
+            
+            --text-main: #0F172A;
+            --text-muted: #64748B;
+            --text-dim: #94A3B8;
+            
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(0, 0, 0, 0.08);
+            --glass-nav: rgba(248, 250, 252, 0.88);
+            
+            --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            --shadow-glow: 0 0 30px rgba(79, 70, 229, 0.25);
+        }
+
+        /* ============================================================
+           BASE STYLES & RESET
+           ============================================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: var(--font-main);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            position: relative;
+        }
+
+        /* Ambient Glow Background Orbs */
+        .ambient-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.18;
+            animation: floatOrb 20s infinite ease-in-out alternate;
+        }
+
+        .orb-1 {
+            width: 500px;
+            height: 500px;
+            background: var(--accent-primary);
+            top: -100px;
+            left: -100px;
+        }
+
+        .orb-2 {
+            width: 450px;
+            height: 450px;
+            background: var(--accent-secondary);
+            bottom: -100px;
+            right: -100px;
+            animation-delay: -7s;
+        }
+
+        .orb-3 {
+            width: 350px;
+            height: 350px;
+            background: var(--success);
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            opacity: 0.08;
+            animation-delay: -12s;
+        }
+
+        @keyframes floatOrb {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(60px, 40px) scale(1.1); }
+            100% { transform: translate(-40px, 70px) scale(0.95); }
+        }
+
+        /* Grid Background Overlay */
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 32px 32px;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.6;
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            outline: none;
+            background: none;
+            font-family: inherit;
+            transition: var(--transition);
+        }
+
+        input, select {
+            outline: none;
+            font-family: inherit;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--card-bg);
+            border-radius: var(--radius-full);
+            border: 2px solid var(--bg-primary);
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-primary);
+        }
+
+        /* ============================================================
+           TYPOGRAPHY & UTILITIES
+           ============================================================ */
+        .gradient-text {
+            background: linear-gradient(135deg, #818CF8 0%, #C084FC 50%, #E879F9 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: var(--radius-full);
+            font-size: 0.8rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+        }
+
+        .badge-primary {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: rgba(99, 102, 241, 0.3);
+            color: #A5B4FC;
+        }
+
+        .badge-success {
+            background: rgba(34, 197, 94, 0.15);
+            border-color: rgba(34, 197, 94, 0.3);
+            color: #86EFAC;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            color: #FFFFFF;
+            box-shadow: var(--shadow-sm), var(--accent-glow);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md), 0 0 25px rgba(99, 102, 241, 0.6);
+            filter: brightness(1.1);
+        }
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+        }
+        .btn-secondary:hover {
+            background: var(--card-hover);
+            border-color: var(--glass-border);
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+        }
+        .btn-outline:hover {
+            border-color: var(--accent-primary);
+            color: var(--text-main);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #FCA5A5;
+        }
+        .btn-danger:hover {
+            background: var(--danger);
+            color: #FFFFFF;
+        }
+
+        .btn-lg {
+            padding: 16px 36px;
+            font-size: 1.1rem;
+            border-radius: var(--radius-lg);
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            transition: var(--transition);
+            position: relative;
+            backdrop-filter: blur(10px);
+        }
+        .card:hover {
+            border-color: var(--glass-border);
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+        }
+
+        /* ============================================================
+           HEADER & NAVIGATION
+           ============================================================ */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--glass-nav);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--card-border);
+            transition: var(--transition);
+        }
+
+        .nav-container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            cursor: pointer;
+        }
+
+        .logo-sparkle {
+            font-size: 1.4rem;
+            color: var(--accent-primary);
+            animation: pulseGlow 3s infinite ease-in-out;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 5px var(--accent-primary)); }
+            50% { transform: scale(1.15); filter: drop-shadow(0 0 12px var(--accent-secondary)); }
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            list-style: none;
+        }
+
+        .nav-link {
+            padding: 8px 16px;
+            border-radius: var(--radius-full);
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .nav-link:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .nav-link.active {
+            color: #FFFFFF;
+            background: var(--accent-primary);
+            box-shadow: 0 2px 10px rgba(99, 102, 241, 0.4);
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .hamburger {
+            display: none;
+            font-size: 1.5rem;
+            color: var(--text-main);
+            padding: 6px;
+            border-radius: var(--radius-sm);
+        }
+
+        /* Mobile Sidebar Overlay */
+        .mobile-drawer-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: var(--transition);
+        }
+
+        .mobile-drawer-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .mobile-drawer {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: -300px;
+            width: 280px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--card-border);
+            z-index: 201;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .mobile-drawer.active {
+            transform: translateX(300px);
+        }
+
+        .mobile-drawer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .mobile-nav-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            list-style: none;
+        }
+
+        .mobile-nav-item {
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+
+        .mobile-nav-item.active {
+            background: var(--accent-primary);
+            color: #FFFFFF;
+        }
+
+        /* ============================================================
+           MAIN LAYOUT & SECTIONS
+           ============================================================ */
+        main {
+            flex: 1;
+            position: relative;
+            z-index: 1;
+        }
+
+        .page-section {
+            display: none;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .page-section.active {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 32px 24px;
+        }
+
+        /* ============================================================
+           1. LANDING PAGE SECTION
+           ============================================================ */
+        .hero {
+            padding: 60px 0 80px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 48px;
+            align-items: center;
+        }
+
+        .hero-content {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 24px;
+        }
+
+        .hero-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 16px;
+            border-radius: var(--radius-full);
+            background: rgba(99, 102, 241, 0.12);
+            border: 1px solid rgba(99, 102, 241, 0.25);
+            color: #A5B4FC;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .hero-title {
+            font-size: 3.5rem;
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -1px;
+        }
+
+        .hero-subheading {
+            font-size: 1.15rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+            max-width: 520px;
+        }
+
+        .hero-buttons {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .hero-preview-wrapper {
+            position: relative;
+        }
+
+        .hero-card-preview {
+            background: var(--card-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            box-shadow: var(--shadow-lg), var(--shadow-glow);
+            position: relative;
+            transform: rotate(2deg);
+            transition: var(--transition);
+        }
+        .hero-card-preview:hover {
+            transform: rotate(0deg) scale(1.02);
+        }
+
+        .floating-badge {
+            position: absolute;
+            padding: 10px 18px;
+            border-radius: var(--radius-full);
+            background: var(--card-bg);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--shadow-md);
+            font-weight: 700;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            animation: floatElem 4s infinite ease-in-out alternate;
+        }
+        .float-1 { top: -20px; right: -20px; animation-delay: 0s; }
+        .float-2 { bottom: -20px; left: -20px; animation-delay: -2s; }
+
+        @keyframes floatElem {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-12px); }
+        }
+
+        /* Features Section */
+        .section-header {
+            text-align: center;
+            max-width: 640px;
+            margin: 0 auto 48px;
+        }
+        .section-title {
+            font-size: 2.2rem;
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+        .section-desc {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 24px;
+            margin-bottom: 80px;
+        }
+
+        .feature-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            transition: var(--transition);
+        }
+        .feature-card:hover {
+            transform: translateY(-6px);
+            border-color: var(--accent-primary);
+            box-shadow: var(--shadow-md), 0 0 20px rgba(99, 102, 241, 0.2);
+        }
+
+        .feature-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: var(--radius-md);
+            background: rgba(99, 102, 241, 0.12);
+            color: var(--accent-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            margin-bottom: 20px;
+        }
+
+        /* How It Works Timeline */
+        .how-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 24px;
+            position: relative;
+            margin-bottom: 80px;
+        }
+
+        .step-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            position: relative;
+        }
+
+        .step-number {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--accent-primary);
+            opacity: 0.5;
+            margin-bottom: 12px;
+        }
+
+        /* ============================================================
+           2. DASHBOARD VIEW & SECTIONS
+           ============================================================ */
+        .dashboard-layout {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            gap: 32px;
+            align-items: start;
+        }
+
+        .dashboard-sidebar {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: sticky;
+            top: 96px;
+        }
+
+        .sidebar-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            list-style: none;
+        }
+
+        .sidebar-item {
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .sidebar-item:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .sidebar-item.active {
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            color: #FFFFFF;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+        }
+
+        .stats-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .stat-box {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .stat-icon {
+            font-size: 2rem;
+            width: 48px;
+            height: 48px;
+            border-radius: var(--radius-sm);
+            background: rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stat-val {
+            font-size: 1.5rem;
+            font-weight: 800;
+        }
+
+        .stat-lbl {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* Selector Grid Sections */
+        .selector-group {
+            margin-bottom: 32px;
+        }
+
+        .group-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Mood Selection Cards */
+        .mood-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 16px;
+        }
+
+        .mood-card {
+            background: var(--card-bg);
+            border: 2px solid var(--card-border);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        .mood-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(99, 102, 241, 0.5);
+            background: var(--card-hover);
+        }
+
+        .mood-card.selected {
+            border-color: var(--accent-primary);
+            background: rgba(99, 102, 241, 0.12);
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.3);
+            transform: scale(1.02);
+        }
+
+        .mood-card .check-icon {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            color: #FFF;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+
+        .mood-card.selected .check-icon {
+            display: flex;
+        }
+
+        .mood-emoji {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+
+        .mood-name {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 4px;
+        }
+
+        .mood-desc {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            line-height: 1.3;
+        }
+
+        /* Duration Cards */
+        .time-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 12px;
+        }
+
+        .time-card {
+            background: var(--card-bg);
+            border: 2px solid var(--card-border);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            text-align: center;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .time-card:hover {
+            border-color: rgba(99, 102, 241, 0.5);
+        }
+        .time-card.selected {
+            border-color: var(--accent-primary);
+            background: rgba(99, 102, 241, 0.15);
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.25);
+            color: #FFFFFF;
+        }
+
+        /* Category Chips */
+        .category-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .cat-chip {
+            padding: 10px 18px;
+            border-radius: var(--radius-full);
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            font-weight: 600;
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .cat-chip:hover {
+            border-color: var(--accent-primary);
+            color: var(--text-main);
+        }
+        .cat-chip.selected {
+            background: var(--accent-primary);
+            color: #FFFFFF;
+            border-color: var(--accent-primary);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+        }
+
+        /* Main Recommendation Trigger Button */
+        .trigger-container {
+            text-align: center;
+            margin: 40px 0 20px;
+        }
+
+        .btn-what-now {
+            width: 100%;
+            max-width: 420px;
+            padding: 20px 40px;
+            font-size: 1.3rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            border-radius: var(--radius-lg);
+            background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 50%, #EC4899 100%);
+            color: #FFFFFF;
+            box-shadow: var(--shadow-lg), var(--shadow-glow);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-what-now:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 10px 35px rgba(99, 102, 241, 0.6);
+        }
+        .btn-what-now:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Recommendation Display Card */
+        .result-container {
+            display: none;
+            margin-top: 32px;
+        }
+
+        .result-container.active {
+            display: block;
+            animation: slideUpFade 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUpFade {
+            0% { opacity: 0; transform: translateY(30px) scale(0.96); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(17, 24, 39, 0.95) 100%);
+            border: 2px solid var(--accent-primary);
+            border-radius: var(--radius-lg);
+            padding: 36px;
+            box-shadow: var(--shadow-lg), 0 0 40px rgba(99, 102, 241, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .match-score-bar {
+            margin: 24px 0;
+            background: rgba(255, 255, 255, 0.06);
+            height: 10px;
+            border-radius: var(--radius-full);
+            overflow: hidden;
+            position: relative;
+        }
+        .match-score-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-primary), var(--success));
+            border-radius: var(--radius-full);
+            transition: width 1s ease-out;
+        }
+
+        .result-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+
+        .result-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        /* Search Bar Component */
+        .search-box {
+            position: relative;
+            margin-bottom: 24px;
+        }
+        .search-input {
+            width: 100%;
+            padding: 14px 20px 14px 48px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-md);
+            color: var(--text-main);
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+        .search-input:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.2);
+        }
+        .search-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        /* Activity Cards Grid (Discover, Favorites, Search) */
+        .activities-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .act-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 16px;
+            transition: var(--transition);
+        }
+        .act-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--glass-border);
+            box-shadow: var(--shadow-md);
+        }
+
+        /* ============================================================
+           MODALS & OVERLAYS
+           ============================================================ */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(8px);
+            z-index: 300;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-card {
+            background: var(--card-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: var(--shadow-lg);
+            transform: scale(0.94);
+            transition: transform 0.3s ease;
+            position: relative;
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: scale(1);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 1.2rem;
+            color: var(--text-muted);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-md);
+            color: var(--text-main);
+            font-size: 0.95rem;
+            transition: var(--transition);
+        }
+        .form-input:focus {
+            border-color: var(--accent-primary);
+        }
+        .form-input.valid {
+            border-color: var(--success);
+        }
+        .form-input.invalid {
+            border-color: var(--danger);
+        }
+
+        .form-error {
+            font-size: 0.78rem;
+            color: var(--danger);
+            display: none;
+        }
+        .form-error.active {
+            display: block;
+        }
+
+        /* Loading Spinner Animation */
+        .loading-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(10px);
+            z-index: 400;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .sparkle-spinner {
+            font-size: 3.5rem;
+            animation: pulseRotate 1.2s infinite ease-in-out alternate;
+        }
+
+        @keyframes pulseRotate {
+            0% { transform: scale(0.8) rotate(0deg); opacity: 0.7; }
+            100% { transform: scale(1.2) rotate(180deg); opacity: 1; }
+        }
+
+        .dots-loader {
+            display: flex;
+            gap: 8px;
+        }
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            animation: bounceDot 1.4s infinite ease-in-out both;
+        }
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounceDot {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        /* Toast System */
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 500;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: var(--card-bg);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--shadow-lg);
+            padding: 14px 20px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            pointer-events: auto;
+            animation: toastIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes toastIn {
+            0% { opacity: 0; transform: translateY(20px) scale(0.9); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes toastOut {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(20px) scale(0.9); }
+        }
+
+        /* Empty State Graphic Container */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        .empty-icon {
+            font-size: 3rem;
+            opacity: 0.6;
+        }
+
+        /* Toggle Switches */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 26px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background-color: rgba(255, 255, 255, 0.15);
+            transition: .3s;
+            border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: var(--accent-primary);
+        }
+        input:checked + .slider:before {
+            transform: translateX(22px);
+        }
+
+        /* Profile Avatar Pill */
+        .user-avatar-pill {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 14px;
+            border-radius: var(--radius-full);
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            cursor: pointer;
+        }
+        .avatar-circle {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: #FFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        /* Footer */
+        footer {
+            border-top: 1px solid var(--card-border);
+            padding: 40px 0;
+            background: var(--bg-secondary);
+            margin-top: 60px;
+            position: relative;
+            z-index: 1;
+        }
+        .footer-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 992px) {
+            .hero {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+            .hero-content {
+                align-items: center;
+            }
+            .hero-title { font-size: 2.8rem; }
+            .dashboard-layout {
+                grid-template-columns: 1fr;
+            }
+            .dashboard-sidebar {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .nav-links, .nav-actions { display: none; }
+            .hamburger { display: block; }
+            .hero-title { font-size: 2.2rem; }
+            .mood-grid { grid-template-columns: repeat(2, 1fr); }
+            .time-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Ambient Glow Backgrounds -->
+    <div class="ambient-bg">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+    <div class="bg-grid"></div>
+
+    <!-- Toast Notifications Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Global Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="sparkle-spinner">✨</div>
+        <h3 style="font-weight:700; font-size:1.2rem;" id="loadingText">Finding something worth doing...</h3>
+        <div class="dots-loader">
+            <div class="dot"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+        </div>
+    </div>
+
+    <!-- Mobile Drawer Overlay & Sidebar -->
+    <div class="mobile-drawer-overlay" id="drawerOverlay" onclick="closeMobileMenu()"></div>
+    <aside class="mobile-drawer" id="mobileDrawer">
+        <div class="mobile-drawer-header">
+            <div class="logo">
+                <span class="logo-sparkle">✦</span> WHAT NOW?
+            </div>
+            <button onclick="closeMobileMenu()" style="font-size:1.5rem; color:var(--text-muted);">✕</button>
+        </div>
+        <ul class="mobile-nav-list" id="mobileNavList">
+            <li class="mobile-nav-item active" onclick="showPage('home'); closeMobileMenu();">🏠 Home</li>
+            <li class="mobile-nav-item" onclick="showPage('discover'); closeMobileMenu();">✨ Discover</li>
+            <li class="mobile-nav-item" onclick="showPage('favorites'); closeMobileMenu();">❤️ Favorites</li>
+            <li class="mobile-nav-item" onclick="showPage('history'); closeMobileMenu();">📊 History</li>
+            <li class="mobile-nav-item" onclick="showPage('profile'); closeMobileMenu();">👤 Profile</li>
+            <li class="mobile-nav-item" onclick="showPage('settings'); closeMobileMenu();">⚙️ Settings</li>
+        </ul>
+        <div style="margin-top:auto;" id="mobileAuthContainer">
+            <button class="btn btn-primary" style="width:100%;" onclick="openModal('login'); closeMobileMenu();">LOGIN</button>
+        </div>
+    </aside>
+
+    <!-- HEADER NAVIGATION -->
+    <header>
+        <div class="nav-container">
+            <div class="logo" onclick="showPage('home')">
+                <span class="logo-sparkle">✦</span> WHAT NOW?
+            </div>
+            <ul class="nav-links">
+                <li class="nav-link active" data-page="home" onclick="showPage('home')">HOME</li>
+                <li class="nav-link" data-page="discover" onclick="showPage('discover')">DISCOVER</li>
+                <li class="nav-link" data-page="favorites" onclick="showPage('favorites')">FAVORITES</li>
+                <li class="nav-link" data-page="history" onclick="showPage('history')">HISTORY</li>
+                <li class="nav-link" data-page="profile" onclick="showPage('profile')">PROFILE</li>
+                <li class="nav-link" data-page="settings" onclick="showPage('settings')">SETTINGS</li>
+            </ul>
+            <div class="nav-actions" id="desktopAuthActions">
+                <button class="btn btn-outline" onclick="openModal('login')">Login</button>
+                <button class="btn btn-primary" onclick="openModal('register')">Get Started</button>
+            </div>
+            <button class="hamburger" onclick="openMobileMenu()" aria-label="Toggle navigation">☰</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- ============================================================
+             1. HOME / LANDING PAGE
+             ============================================================ -->
+        <section id="page-home" class="page-section active">
+            <div class="container">
+                <!-- HERO SECTION -->
+                <div class="hero">
+                    <div class="hero-content">
+                        <div class="hero-pill">
+                            <span>✨ Smart Recommendation Engine</span>
+                        </div>
+                        <h1 class="hero-title">
+                            WHAT SHOULD YOU <span class="gradient-text">DO NOW?</span>
+                        </h1>
+                        <p class="hero-subheading">
+                            Feeling bored, stuck, or simply out of ideas? Tell us how you feel and we'll find something worth doing.
+                        </p>
+                        <div class="hero-buttons">
+                            <button class="btn btn-primary btn-lg" onclick="handleHeroWhatNow()">✨ WHAT NOW?</button>
+                            <button class="btn btn-secondary btn-lg" onclick="showPage('discover')">EXPLORE IDEAS</button>
+                        </div>
+                    </div>
+                    <div class="hero-preview-wrapper">
+                        <div class="floating-badge float-1">🔥 3 Day Streak</div>
+                        <div class="floating-badge float-2">⚡ Instant Match</div>
+                        <div class="hero-card-preview">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                                <span class="badge badge-primary">✨ TODAY'S IDEA</span>
+                                <span style="font-weight:700; color:var(--success); font-size:0.85rem;">96% Match</span>
+                            </div>
+                            <div style="font-size:2.8rem; margin-bottom:12px;">🏃</div>
+                            <h3 style="font-size:1.4rem; font-weight:800; margin-bottom:8px;">Take a Short Walk</h3>
+                            <p style="color:var(--text-muted); font-size:0.92rem; margin-bottom:20px; line-height:1.5;">
+                                Clear your mind with a refreshing 20-minute walk outside while listening to your favorite ambient playlist.
+                            </p>
+                            <div style="display:flex; gap:10px;">
+                                <span class="badge">🏃 Fitness</span>
+                                <span class="badge">⏱ 20 min</span>
+                                <span class="badge">⭐ Easy</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FEATURES SECTION -->
+                <div style="margin-top: 40px;">
+                    <div class="section-header">
+                        <h2 class="section-title">Designed for Quick Decisions</h2>
+                        <p class="section-desc">Stop overthinking what to do next. Let our intelligent algorithm suggest your next favorite activity.</p>
+                    </div>
+                    <div class="features-grid">
+                        <div class="feature-card">
+                            <div class="feature-icon">🎯</div>
+                            <h3 style="font-size:1.15rem; font-weight:700; margin-bottom:8px;">PERSONALIZED</h3>
+                            <p style="color:var(--text-muted); font-size:0.9rem; line-height:1.5;">Suggestions tailor-made based on your exact current mood, time window, and category preferences.</p>
+                        </div>
+                        <div class="feature-card">
+                            <div class="feature-icon">⚡</div>
+                            <h3 style="font-size:1.15rem; font-weight:700; margin-bottom:8px;">INSTANT</h3>
+                            <p style="color:var(--text-muted); font-size:0.9rem; line-height:1.5;">Get an activity idea in seconds without endless scrolling or decision fatigue.</p>
+                        </div>
+                        <div class="feature-card">
+                            <div class="feature-icon">❤️</div>
+                            <h3 style="font-size:1.15rem; font-weight:700; margin-bottom:8px;">SAVE</h3>
+                            <p style="color:var(--text-muted); font-size:0.9rem; line-height:1.5;">Keep activities you love in your personal favorites to try again whenever you want.</p>
+                        </div>
+                        <div class="feature-card">
+                            <div class="feature-icon">📊</div>
+                            <h3 style="font-size:1.15rem; font-weight:700; margin-bottom:8px;">HISTORY</h3>
+                            <p style="color:var(--text-muted); font-size:0.9rem; line-height:1.5;">Track what you've already tried and build a streak of positive daily experiences.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HOW IT WORKS SECTION -->
+                <div>
+                    <div class="section-header">
+                        <h2 class="section-title">How It Works</h2>
+                        <p class="section-desc">Four simple steps to turn aimless boredom into meaningful action.</p>
+                    </div>
+                    <div class="how-grid">
+                        <div class="step-card">
+                            <div class="step-number">01</div>
+                            <h4 style="font-size:1.1rem; font-weight:700; margin-bottom:6px;">Tell us your mood</h4>
+                            <p style="color:var(--text-muted); font-size:0.88rem;">Select how you're feeling right now from 8 curated emotional states.</p>
+                        </div>
+                        <div class="step-card">
+                            <div class="step-number">02</div>
+                            <h4 style="font-size:1.1rem; font-weight:700; margin-bottom:6px;">Choose your available time</h4>
+                            <p style="color:var(--text-muted); font-size:0.88rem;">From a quick 5-minute break to an open afternoon of 2+ hours.</p>
+                        </div>
+                        <div class="step-card">
+                            <div class="step-number">03</div>
+                            <h4 style="font-size:1.1rem; font-weight:700; margin-bottom:6px;">Pick a category</h4>
+                            <p style="color:var(--text-muted); font-size:0.88rem;">Filter by fitness, learning, relaxation, or leave it completely open.</p>
+                        </div>
+                        <div class="step-card">
+                            <div class="step-number">04</div>
+                            <h4 style="font-size:1.1rem; font-weight:700; margin-bottom:6px;">Let What Now? decide</h4>
+                            <p style="color:var(--text-muted); font-size:0.88rem;">Our engine scores and delivers the optimal match for your moment.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             2. DISCOVER / DASHBOARD SECTION
+             ============================================================ -->
+        <section id="page-discover" class="page-section">
+            <div class="container">
+                <div class="dashboard-layout">
+                    <!-- Dashboard Sidebar -->
+                    <aside class="dashboard-sidebar">
+                        <div style="font-weight:800; font-size:1.1rem; padding-bottom:12px; border-bottom:1px solid var(--card-border);">
+                            ✦ WHAT NOW?
+                        </div>
+                        <ul class="sidebar-menu">
+                            <li class="sidebar-item active" onclick="showPage('discover')">🏠 Home</li>
+                            <li class="sidebar-item" onclick="showPage('discover')">✨ Discover</li>
+                            <li class="sidebar-item" onclick="showPage('favorites')">❤️ Favorites</li>
+                            <li class="sidebar-item" onclick="showPage('history')">📊 History</li>
+                            <li class="sidebar-item" onclick="showPage('profile')">👤 Profile</li>
+                            <li class="sidebar-item" onclick="showPage('settings')">⚙️ Settings</li>
+                        </ul>
+                    </aside>
+
+                    <!-- Main Recommendation Engine Workspace -->
+                    <div>
+                        <!-- Header Welcome -->
+                        <div style="margin-bottom: 24px;">
+                            <h1 style="font-size: 2rem; font-weight: 800;" id="userWelcomeHeading">Hey there! 👋</h1>
+                            <p style="color: var(--text-muted);">Let's find something worth doing right now.</p>
+                        </div>
+
+                        <!-- Statistics Overview Widgets -->
+                        <div class="stats-overview">
+                            <div class="stat-box">
+                                <div class="stat-icon">🎯</div>
+                                <div>
+                                    <div class="stat-val" id="statTriedCount">0</div>
+                                    <div class="stat-lbl">Activities Tried</div>
+                                </div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-icon">❤️</div>
+                                <div>
+                                    <div class="stat-val" id="statFavsCount">0</div>
+                                    <div class="stat-lbl">Favorites</div>
+                                </div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-icon">🔥</div>
+                                <div>
+                                    <div class="stat-val" id="statStreakCount">1</div>
+                                    <div class="stat-lbl">Day Streak</div>
+                                </div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-icon">📚</div>
+                                <div>
+                                    <div class="stat-val" id="statCatsCount">0</div>
+                                    <div class="stat-lbl">Categories Explored</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Search Bar Component -->
+                        <div class="search-box">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" class="search-input" id="activitySearchInput" placeholder="Search activities by keyword, category, or mood..." oninput="searchActivities()">
+                        </div>
+
+                        <div id="searchResultWrapper" style="display:none; margin-bottom:32px;">
+                            <h3 style="font-size:1.2rem; font-weight:700; margin-bottom:16px;">Search Results</h3>
+                            <div class="activities-grid" id="searchGrid"></div>
+                        </div>
+
+                        <div id="recommendationEngineBox">
+                            <!-- 1. MOOD SELECTION -->
+                            <div class="selector-group">
+                                <div class="group-title">
+                                    <span>How are you feeling?</span>
+                                </div>
+                                <div class="mood-grid">
+                                    <div class="mood-card selected" onclick="selectMood('Happy', this)">
+                                        <div class="check-icon">✓</div>
+                                        <div class="mood-emoji">😊</div>
+                                        <div class="mood-name">Happy</div>
+                                        <div class="mood-desc">Keep the good vibes going with upbeat tasks.</div>
+                                    </div>
+                                    <div class="mood-card" onclick="selectMood('Tired', this)">
+                                        <div class="check-icon">✓</div>
+                                        <div class="mood-emoji">😴</div>
+                                        <div class="mood-name">Tired</div>
+                                        <div class="mood-desc">Low energy, restful & easy activities.</div>
+                                    </div>
+                                    <div class="mood-card" onclick="selectMood('Bored', this)">
+                                        <div class="check-icon">✓</div>
+                                        <div class="mood-emoji">😐</div>
+                                        <div class="mood-name">Bored</div>
+                                        <div class="mood-desc">Break routine with something fresh.</div>
+                                    </div>
+                                    <div class="mood-card" onclick="selectMood('Curious', this)">
+                                        <div class="check-icon">✓</div>
+                                        <div class="mood-emoji">🧠</div>
+                                        <div class="mood-name">Curious</div>
+                                        <div class="mood-desc">Explore, learn, or solve interesting problems.</div>
+                                    </div>
+                                    <div class="mood-card" onclick="selectMood('Relaxed', this)">
+                                        <div class="check-icon">✓</div>
+                                        <div class="mood-emoji">😌</div>
+                                        <div class="mood-name">Relaxed</div>
+                                        <div class="mood-desc">Unwind and recharge peaceful thoughts.</div>
+                                    </div>
+                                    <div class="mood-card" onclick="selectMood('Energetic', this)">
+                                        <div class="check-icon">✓</div>
+                                        <div class="mood-emoji">💪</div>
+                                        <div class="mood-name">Energetic</div>
+                                        <div class="mood-desc">Burn physical or creative energy now.</div>
+                                    </div>
+                                    <div class="mood-card" onclick="selectMood('Adventurous', this)">
+                                        <div class="check-icon">✓</div>
+                                        <div class="mood-emoji">😎</div>
+                                        <div class="mood-name">Adventurous</div>
+                                        <div class="mood-desc">Step outside your standard comfort zone.</div>
+                                    </div>
+                                    <div class="mood-card" onclick="selectMood('Social', this)">
+                                        <div class="check-icon">✓</div>
+                                        <div class="mood-emoji">❤️</div>
+                                        <div class="mood-name">Social</div>
+                                        <div class="mood-desc">Connect with friends, family, or people.</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 2. TIME SELECTION -->
+                            <div class="selector-group">
+                                <div class="group-title">
+                                    <span>How much time do you have?</span>
+                                </div>
+                                <div class="time-grid">
+                                    <div class="time-card selected" onclick="selectDuration('5-15 min', this)">⚡ 5–15 min</div>
+                                    <div class="time-card" onclick="selectDuration('30 min', this)">🕐 30 min</div>
+                                    <div class="time-card" onclick="selectDuration('1 hour', this)">⏰ 1 hour</div>
+                                    <div class="time-card" onclick="selectDuration('2+ hours', this)">🌙 2+ hours</div>
+                                </div>
+                            </div>
+
+                            <!-- 3. CATEGORY SELECTION -->
+                            <div class="selector-group">
+                                <div class="group-title">
+                                    <span>What would you like to do?</span>
+                                </div>
+                                <div class="category-grid">
+                                    <div class="cat-chip selected" onclick="selectCategory('Any', this)">✨ Any Category</div>
+                                    <div class="cat-chip" onclick="selectCategory('Entertainment', this)">🎮 Entertainment</div>
+                                    <div class="cat-chip" onclick="selectCategory('Learning', this)">📚 Learning</div>
+                                    <div class="cat-chip" onclick="selectCategory('Fitness', this)">🏃 Fitness</div>
+                                    <div class="cat-chip" onclick="selectCategory('Creativity', this)">🎨 Creativity</div>
+                                    <div class="cat-chip" onclick="selectCategory('Relaxation', this)">🧘 Relaxation</div>
+                                    <div class="cat-chip" onclick="selectCategory('Technology', this)">💻 Technology</div>
+                                    <div class="cat-chip" onclick="selectCategory('Social', this)">👥 Social</div>
+                                    <div class="cat-chip" onclick="selectCategory('At Home', this)">🏠 At Home</div>
+                                </div>
+                            </div>
+
+                            <!-- CENTRAL TRIGGER BUTTON -->
+                            <div class="trigger-container">
+                                <button class="btn btn-what-now" id="whatNowMainBtn" onclick="generateRecommendation()">
+                                    ✨ WHAT NOW?
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 4. RECOMMENDATION RESULT CARD -->
+                        <div class="result-container" id="resultContainer">
+                            <div class="result-card">
+                                <div class="result-header">
+                                    <span class="badge badge-primary">✨ RECOMMENDED FOR YOU</span>
+                                    <span style="font-weight:800; font-size:1.1rem; color:var(--success);" id="resultMatchScore">92% MATCH</span>
+                                </div>
+                                <div class="match-score-bar">
+                                    <div class="match-score-fill" id="matchScoreFill"></div>
+                                </div>
+                                <div style="display:flex; align-items:flex-start; gap:20px; margin-bottom:16px;">
+                                    <div style="font-size:3.5rem;" id="resultIcon">🏃</div>
+                                    <div>
+                                        <h2 style="font-size:1.8rem; font-weight:800; margin-bottom:8px;" id="resultTitle">Take a Short Walk</h2>
+                                        <p style="color:var(--text-muted); font-size:1.05rem; line-height:1.6;" id="resultDesc">Step outside, listen to your favorite music, and enjoy a refreshing walk around your neighborhood.</p>
+                                    </div>
+                                </div>
+                                <div class="result-meta">
+                                    <span class="badge" id="resultCategory">🏃 Fitness</span>
+                                    <span class="badge" id="resultDuration">⏱ 30 min</span>
+                                    <span class="badge" id="resultDifficulty">⭐ Easy</span>
+                                    <span class="badge" id="resultLocation">📍 Outdoor</span>
+                                </div>
+                                <div class="result-actions">
+                                    <button class="btn btn-primary" id="saveFavBtn" onclick="toggleSaveFavoriteCurrent()">❤️ SAVE</button>
+                                    <button class="btn btn-secondary" onclick="tryAgain()">🔄 TRY AGAIN</button>
+                                    <button class="btn btn-outline" onclick="shareActivity()">↗ SHARE</button>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             3. FAVORITES PAGE
+             ============================================================ -->
+        <section id="page-favorites" class="page-section">
+            <div class="container">
+                <div style="margin-bottom:28px;">
+                    <h1 style="font-size:2rem; font-weight:800;">My Favorites ❤️</h1>
+                    <p style="color:var(--text-muted);">Activities you have saved to enjoy anytime.</p>
+                </div>
+                <div class="activities-grid" id="favoritesGrid"></div>
+                <div class="empty-state" id="favoritesEmptyState" style="display:none;">
+                    <div class="empty-icon">❤️</div>
+                    <h3 style="font-weight:700;">Nothing saved yet</h3>
+                    <p style="color:var(--text-muted); font-size:0.9rem;">Find something you'll love and tap save.</p>
+                    <button class="btn btn-primary" onclick="showPage('discover')">DISCOVER SOMETHING</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             4. HISTORY PAGE
+             ============================================================ -->
+        <section id="page-history" class="page-section">
+            <div class="container">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:28px; flex-wrap:wrap; gap:16px;">
+                    <div>
+                        <h1 style="font-size:2rem; font-weight:800;">Activity History 📊</h1>
+                        <p style="color:var(--text-muted);">Track your recent suggestions and actions.</p>
+                    </div>
+                    <button class="btn btn-danger" onclick="confirmClearHistory()">🗑 CLEAR HISTORY</button>
+                </div>
+
+                <div id="historyListContainer" style="display:flex; flex-direction:column; gap:16px;"></div>
+
+                <div class="empty-state" id="historyEmptyState" style="display:none;">
+                    <div class="empty-icon">📊</div>
+                    <h3 style="font-weight:700;">Your activity journey starts here</h3>
+                    <p style="color:var(--text-muted); font-size:0.9rem;">You haven't generated any recommendations yet today.</p>
+                    <button class="btn btn-primary" onclick="showPage('discover')">GET YOUR FIRST IDEA</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             5. PROFILE PAGE
+             ============================================================ -->
+        <section id="page-profile" class="page-section">
+            <div class="container" style="max-width:800px;">
+                <div class="card" style="padding:36px; margin-bottom:32px; display:flex; align-items:center; gap:24px; flex-wrap:wrap;">
+                    <div class="avatar-circle" style="width:80px; height:80px; font-size:2.2rem;" id="profileAvatarBig">U</div>
+                    <div style="flex:1;">
+                        <h2 style="font-size:1.8rem; font-weight:800;" id="profileNameDisplay">Guest User</h2>
+                        <p style="color:var(--text-muted);" id="profileEmailDisplay">guest@whatnow.app</p>
+                    </div>
+                    <button class="btn btn-secondary" onclick="openModal('edit-profile')">EDIT PROFILE</button>
+                </div>
+
+                <h3 style="font-weight:700; font-size:1.2rem; margin-bottom:16px;">Your Achievement Statistics</h3>
+                <div class="stats-overview">
+                    <div class="stat-box">
+                        <div class="stat-icon">🎯</div>
+                        <div>
+                            <div class="stat-val" id="profileStatTried">0</div>
+                            <div class="stat-lbl">Activities Tried</div>
+                        </div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-icon">❤️</div>
+                        <div>
+                            <div class="stat-val" id="profileStatFavs">0</div>
+                            <div class="stat-lbl">Favorites Saved</div>
+                        </div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-icon">📚</div>
+                        <div>
+                            <div class="stat-val" id="profileStatCats">0</div>
+                            <div class="stat-lbl">Categories</div>
+                        </div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-icon">🔥</div>
+                        <div>
+                            <div class="stat-val" id="profileStatStreak">1</div>
+                            <div class="stat-lbl">Day Streak</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             6. SETTINGS PAGE
+             ============================================================ -->
+        <section id="page-settings" class="page-section">
+            <div class="container" style="max-width:800px;">
+                <h1 style="font-size:2rem; font-weight:800; margin-bottom:24px;">Settings ⚙️</h1>
+
+                <div class="card" style="margin-bottom:24px;">
+                    <h3 style="font-weight:700; font-size:1.1rem; margin-bottom:20px; color:var(--accent-primary);">PREFERENCES</h3>
+                    <div class="form-group">
+                        <label class="form-label">Default Preferred Mood</label>
+                        <select class="form-input" id="settingDefaultMood">
+                            <option value="Happy">Happy</option>
+                            <option value="Tired">Tired</option>
+                            <option value="Bored">Bored</option>
+                            <option value="Curious">Curious</option>
+                            <option value="Relaxed">Relaxed</option>
+                            <option value="Energetic">Energetic</option>
+                            <option value="Adventurous">Adventurous</option>
+                            <option value="Social">Social</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Preferred Category</label>
+                        <select class="form-input" id="settingDefaultCat">
+                            <option value="Any">✨ Any Category</option>
+                            <option value="Entertainment">🎮 Entertainment</option>
+                            <option value="Learning">📚 Learning</option>
+                            <option value="Fitness">🏃 Fitness</option>
+                            <option value="Creativity">🎨 Creativity</option>
+                            <option value="Relaxation">🧘 Relaxation</option>
+                            <option value="Technology">💻 Technology</option>
+                            <option value="Social">👥 Social</option>
+                            <option value="At Home">🏠 At Home</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-bottom:24px;">
+                    <h3 style="font-weight:700; font-size:1.1rem; margin-bottom:20px; color:var(--accent-primary);">APPEARANCE</h3>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:600;">Theme Mode</div>
+                            <div style="color:var(--text-muted); font-size:0.85rem;" id="themeLabelText">Dark Mode enabled</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="themeToggleCheckbox" onchange="toggleThemeMode()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-bottom:24px;">
+                    <h3 style="font-weight:700; font-size:1.1rem; margin-bottom:20px; color:var(--accent-primary);">NOTIFICATIONS</h3>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                        <div>
+                            <div style="font-weight:600;">Activity Reminders</div>
+                            <div style="color:var(--text-muted); font-size:0.85rem;">Receive occasional daily prompts to do something new</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="notifReminder" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary btn-lg" style="width:100%;" onclick="saveSettings()">SAVE SETTINGS</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- AUTHENTICATION MODALS -->
+    <!-- 1. LOGIN MODAL -->
+    <div class="modal-overlay" id="modalLogin">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeModal('login')">✕</button>
+            <h2 style="font-weight:800; margin-bottom:6px;">Welcome Back</h2>
+            <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:24px;">Log in to access your activity history and preferences.</p>
+            
+            <form onsubmit="handleLoginSubmit(event)">
+                <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" class="form-input" id="loginEmail" placeholder="you@example.com" required>
+                    <div class="form-error" id="loginEmailErr">Please enter a valid email address.</div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-input" id="loginPassword" placeholder="••••••••" required>
+                    <div class="form-error" id="loginPassErr">Password is required.</div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%; padding:14px; margin-top:8px;">LOGIN</button>
+            </form>
+            <div style="text-align:center; margin-top:20px; font-size:0.88rem; color:var(--text-muted);">
+                Don't have an account? <a href="#" style="color:var(--accent-primary); font-weight:700;" onclick="closeModal('login'); openModal('register');">Create Account</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. REGISTER MODAL -->
+    <div class="modal-overlay" id="modalRegister">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeModal('register')">✕</button>
+            <h2 style="font-weight:800; margin-bottom:6px;">Create Account</h2>
+            <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:24px;">Join What Now? to personalize your recommendations.</p>
+            
+            <form onsubmit="handleRegisterSubmit(event)">
+                <div class="form-group">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" class="form-input" id="regName" placeholder="Alex Morgan" required>
+                    <div class="form-error" id="regNameErr">Name cannot be empty.</div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" class="form-input" id="regEmail" placeholder="alex@example.com" required>
+                    <div class="form-error" id="regEmailErr">Valid email is required.</div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-input" id="regPassword" placeholder="Minimum 8 characters" required>
+                    <div class="form-error" id="regPassErr">Password must be at least 8 characters.</div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Confirm Password</label>
+                    <input type="password" class="form-input" id="regConfirmPassword" placeholder="Confirm password" required>
+                    <div class="form-error" id="regConfirmErr">Passwords do not match.</div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%; padding:14px; margin-top:8px;">CREATE ACCOUNT</button>
+            </form>
+            <div style="text-align:center; margin-top:20px; font-size:0.88rem; color:var(--text-muted);">
+                Already have an account? <a href="#" style="color:var(--accent-primary); font-weight:700;" onclick="closeModal('register'); openModal('login');">Login</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. EDIT PROFILE MODAL -->
+    <div class="modal-overlay" id="modalEditProfile">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeModal('edit-profile')">✕</button>
+            <h2 style="font-weight:800; margin-bottom:6px;">Edit Profile</h2>
+            <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:24px;">Update your user information.</p>
+            
+            <form onsubmit="handleEditProfileSubmit(event)">
+                <div class="form-group">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" class="form-input" id="editProfileName" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" class="form-input" id="editProfileEmail" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%; padding:14px; margin-top:8px;">SAVE CHANGES</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div>
+                    <div class="logo" style="margin-bottom:8px;">
+                        <span class="logo-sparkle">✦</span> WHAT NOW?
+                    </div>
+                    <p style="color:var(--text-muted); font-size:0.9rem;">Your personal activity decision assistant.</p>
+                </div>
+                <div style="display:flex; gap:20px; flex-wrap:wrap;">
+                    <a href="#" onclick="showPage('home')" style="color:var(--text-muted); font-size:0.9rem;">Home</a>
+                    <a href="#" onclick="showPage('discover')" style="color:var(--text-muted); font-size:0.9rem;">Discover</a>
+                    <a href="#" onclick="showPage('favorites')" style="color:var(--text-muted); font-size:0.9rem;">Favorites</a>
+                    <a href="#" onclick="showPage('history')" style="color:var(--text-muted); font-size:0.9rem;">History</a>
+                    <a href="#" onclick="showPage('profile')" style="color:var(--text-muted); font-size:0.9rem;">Profile</a>
+                </div>
+            </div>
+            <div style="margin-top:32px; padding-top:20px; border-top:1px solid var(--card-border); text-align:center; color:var(--text-dim); font-size:0.85rem;">
+                © 2026 What Now? All rights reserved.
+            </div>
+        </div>
+    </footer>
+
+    <!-- ============================================================
+         JAVASCRIPT LOGIC & ENGINE
+         ============================================================ -->
+    <script>
+        /* ============================================================
+           1. ACTIVITY DATABASE (40 Comprehensive Activities)
+           ============================================================ */
+        const ACTIVITIES = [
+            { id: 1, title: "Take a Short Walk", description: "Go outside and take a refreshing walk while listening to your favorite ambient or workout music.", category: "Fitness", mood: "Bored", duration: "30 min", difficulty: "Easy", location: "Outdoor", icon: "🏃" },
+            { id: 2, title: "Quick HIIT Workout", description: "Boost your energy with a fast 15-minute bodyweight cardio session right in your living room.", category: "Fitness", mood: "Energetic", duration: "5-15 min", difficulty: "Medium", location: "Indoor", icon: "💪" },
+            { id: 3, title: "Read 10 Pages of a Book", description: "Pick up a physical book or e-reader and immerse yourself in a chapter uninterrupted.", category: "Learning", mood: "Curious", duration: "30 min", difficulty: "Easy", location: "Indoor", icon: "📚" },
+            { id: 4, title: "Learn 5 New Words in a Language", description: "Open a language learning app and master 5 vocabulary words or common phrases.", category: "Learning", mood: "Curious", duration: "5-15 min", difficulty: "Easy", location: "Anywhere", icon: "🔤" },
+            { id: 5, title: "10-Minute Guided Meditation", description: "Sit comfortably, close your eyes, and follow a peaceful breathing session to clear stress.", category: "Relaxation", mood: "Tired", duration: "5-15 min", difficulty: "Easy", location: "Indoor", icon: "🧘" },
+            { id: 6, title: "Doodle or Sketch a Idea", description: "Grab paper and a pen to visually sketch whatever comes to mind without judgment.", category: "Creativity", mood: "Happy", duration: "30 min", difficulty: "Easy", location: "Indoor", icon: "🎨" },
+            { id: 7, title: "Listen to a New Album", description: "Put on headphones and play a genre or artist album you have never experienced before.", category: "Entertainment", mood: "Relaxed", duration: "1 hour", difficulty: "Easy", location: "Indoor", icon: "🎧" },
+            { id: 8, title: "Organize Digital Files & Desktop", description: "Clean up your download folder, organize desktop icons, and delete unneeded files.", category: "Technology", mood: "Bored", duration: "30 min", difficulty: "Easy", location: "Indoor", icon: "💻" },
+            { id: 9, title: "Call a Good Friend", description: "Reach out to a close friend or family member for a casual catch-up conversation.", category: "Social", mood: "Social", duration: "30 min", difficulty: "Easy", location: "Anywhere", icon: "📞" },
+            { id: 10, title: "Bake a Fresh Batch of Cookies", description: "Follow a warm, sweet recipe and fill your house with the smell of freshly baked treats.", category: "At Home", mood: "Happy", duration: "1 hour", difficulty: "Medium", location: "Indoor", icon: "🍪" },
+            { id: 11, title: "Watch an Insightful Documentary", description: "Stream a top-rated documentary on history, science, nature, or art.", category: "Entertainment", mood: "Curious", duration: "2+ hours", difficulty: "Easy", location: "Indoor", icon: "🍿" },
+            { id: 12, title: "Stretch and Mobility Flow", description: "Perform full-body static stretches targeting posture, hamstrings, and lower back.", category: "Fitness", mood: "Tired", duration: "5-15 min", difficulty: "Easy", location: "Indoor", icon: "🤸" },
+            { id: 13, title: "Explore a Nearby Park or Trail", description: "Head out to a green space you haven't visited recently and enjoy nature.", category: "Fitness", mood: "Adventurous", duration: "2+ hours", difficulty: "Medium", location: "Outdoor", icon: "🌲" },
+            { id: 14, title: "Write a Journal Entry", description: "Reflect on your week, write down three things you are grateful for, or express your thoughts.", category: "Relaxation", mood: "Relaxed", duration: "5-15 min", difficulty: "Easy", location: "Indoor", icon: "📝" },
+            { id: 15, title: "Try a New Recipe for Dinner", description: "Find a unique recipe online with ingredients you have at home and cook from scratch.", category: "At Home", mood: "Adventurous", duration: "1 hour", difficulty: "Medium", location: "Indoor", icon: "🍳" },
+            { id: 16, title: "Code a Mini Web Feature", description: "Build a tiny JavaScript tool or CSS layout component to sharpen your coding skills.", category: "Technology", mood: "Curious", duration: "1 hour", difficulty: "Hard", location: "Indoor", icon: "⚡" },
+            { id: 17, title: "Host a Board Game Night", description: "Invite friends or family over for a competitive or cooperative tabletop game night.", category: "Social", mood: "Social", duration: "2+ hours", difficulty: "Easy", location: "Indoor", icon: "🎲" },
+            { id: 18, title: "Power Nap for 20 Minutes", description: "Set a timer for 20 minutes, turn off the lights, and recharge your body and mind.", category: "Relaxation", mood: "Tired", duration: "30 min", difficulty: "Easy", location: "Indoor", icon: "😴" },
+            { id: 19, title: "Deep Clean One Room", description: "Pick one room or closet, dust surfaces, vacuum floor, and rearrange clutter.", category: "At Home", mood: "Energetic", duration: "1 hour", difficulty: "Medium", location: "Indoor", icon: "🧹" },
+            { id: 20, title: "Listen to an Engaging Podcast", description: "Tune into a story-driven podcast or deep-dive discussion on an intriguing topic.", category: "Entertainment", mood: "Relaxed", duration: "30 min", difficulty: "Easy", location: "Anywhere", icon: "🎙️" },
+            { id: 21, title: "Practice Photography Skills", description: "Take 10 high-quality aesthetic photos around your neighborhood focusing on lighting.", category: "Creativity", mood: "Adventurous", duration: "30 min", difficulty: "Medium", location: "Outdoor", icon: "📸" },
+            { id: 22, title: "Plan Your Next Vacation", description: "Research potential destinations, activities, hotels, and itineraries for a future trip.", category: "Entertainment", mood: "Happy", duration: "1 hour", difficulty: "Easy", location: "Indoor", icon: "✈️" },
+            { id: 23, title: "Learn Origami Folding", description: "Grab square paper and follow a video tutorial to fold an intricate paper crane or box.", category: "Creativity", mood: "Bored", duration: "5-15 min", difficulty: "Medium", location: "Indoor", icon: "📄" },
+            { id: 24, title: "Solve a Daily Crossword or Sudoku", description: "Challenge your brain logic with a daily puzzle newspaper or digital puzzle.", category: "Learning", mood: "Curious", duration: "5-15 min", difficulty: "Medium", location: "Anywhere", icon: "🧩" },
+            { id: 25, title: "Visit a Local Coffee Shop", description: "Walk or drive to an independent local cafe and order a special seasonal beverage.", category: "Social", mood: "Happy", duration: "1 hour", difficulty: "Easy", location: "Outdoor", icon: "☕" },
+            { id: 26, title: "Build a Custom Spotify Playlist", description: "Curate a 15-track themed playlist for workouts, road trips, or deep focus work.", category: "Technology", mood: "Happy", duration: "30 min", difficulty: "Easy", location: "Indoor", icon: "🎶" },
+            { id: 27, title: "Go for a Bicycle Ride", description: "Pump up your bike tires and take a scenic cycling route around town or a bike path.", category: "Fitness", mood: "Energetic", duration: "1 hour", difficulty: "Medium", location: "Outdoor", icon: "🚴" },
+            { id: 28, title: "Practice Breathwork Exercise", description: "Do 4-7-8 rhythmic breathing techniques for 5 minutes to soothe your nervous system.", category: "Relaxation", mood: "Tired", duration: "5-15 min", difficulty: "Easy", location: "Anywhere", icon: "🌬️" },
+            { id: 29, title: "Declutter Smartphone Apps", description: "Delete unused mobile apps, organize folders, and update notification settings.", category: "Technology", mood: "Bored", duration: "5-15 min", difficulty: "Easy", location: "Anywhere", icon: "📱" },
+            { id: 30, title: "Watch a Masterclass Tutorial", description: "Learn a skill from an expert in design, writing, public speaking, or business.", category: "Learning", mood: "Curious", duration: "1 hour", difficulty: "Medium", location: "Indoor", icon: "🎓" },
+            { id: 31, title: "Write a Poem or Short Flash Story", description: "Flex your imaginative creative writing by drafting a story in under 300 words.", category: "Creativity", mood: "Curious", duration: "30 min", difficulty: "Medium", location: "Indoor", icon: "✍️" },
+            { id: 32, title: "Stargazing Session", description: "Go outside on a clear night, look up at constellations, and spot visible planets.", category: "Relaxation", mood: "Relaxed", duration: "30 min", difficulty: "Easy", location: "Outdoor", icon: "🌌" },
+            { id: 33, title: "Water and Care for Houseplants", description: "Inspect your indoor plants, prune dry leaves, water soil, and clean plant leaves.", category: "At Home", mood: "Relaxed", duration: "5-15 min", difficulty: "Easy", location: "Indoor", icon: "🪴" },
+            { id: 34, title: "Explore Virtual Museum Tour", description: "Take a free online 3D interactive tour of famous museums like the Louvre or Smithsonian.", category: "Learning", mood: "Adventurous", duration: "1 hour", difficulty: "Easy", location: "Indoor", icon: "🏛️" },
+            { id: 35, title: "Send a Voice Note to an Old Friend", description: "Record a warm 1-minute audio message checking in on someone you haven't seen.", category: "Social", mood: "Social", duration: "5-15 min", difficulty: "Easy", location: "Anywhere", icon: "💬" },
+            { id: 36, title: "Organize Pantry & Spices", description: "Check expiration dates, wipe down pantry shelves, and arrange seasonings alphabetically.", category: "At Home", mood: "Bored", duration: "30 min", difficulty: "Easy", location: "Indoor", icon: "🧂" },
+            { id: 37, title: "Create a Vision Board", description: "Cut out magazine images or pin digital graphics that represent your goals for the year.", category: "Creativity", mood: "Happy", duration: "1 hour", difficulty: "Medium", location: "Indoor", icon: "📌" },
+            { id: 38, title: "Try Indoor Rock Climbing or Bouldering", description: "Head to a local climbing gym and test your body strength on beginner bouldering routes.", category: "Fitness", mood: "Adventurous", duration: "2+ hours", difficulty: "Hard", location: "Outdoor", icon: "🧗" },
+            { id: 39, title: "Learn Keyboard Shortcuts", description: "Memorize 10 time-saving keyboard shortcuts for your computer OS or primary app.", category: "Technology", mood: "Curious", duration: "5-15 min", difficulty: "Easy", location: "Indoor", icon: "⌨️" },
+            { id: 40, title: "Binge Watch a Sci-Fi Series", description: "Settle into cozy blankets with snacks and watch multiple episodes of a top series.", category: "Entertainment", mood: "Tired", duration: "2+ hours", difficulty: "Easy", location: "Indoor", icon: "📺" }
+        ];
+
+        /* ============================================================
+           2. STATE & STORAGE MANAGEMENT
+           ============================================================ */
+        let state = {
+            user: { name: 'Guest User', email: 'guest@whatnow.app' },
+            isLoggedIn: false,
+            selectedMood: 'Happy',
+            selectedDuration: '5-15 min',
+            selectedCategory: 'Any',
+            currentRecommendation: null,
+            favorites: [],
+            history: [],
+            recentSuggestions: [],
+            preferences: { defaultMood: 'Happy', preferredCategory: 'Any' },
+            streak: 1,
+            lastStreakDate: null,
+            theme: 'dark'
+        };
+
+        // Initialize App on DOM Loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            initApp();
+        });
+
+        function initApp() {
+            loadLocalStorage();
+            applyTheme(state.theme);
+            updateAuthUI();
+            updateStatistics();
+            renderFavorites();
+            renderHistory();
+            setupFormValidations();
+        }
+
+        function loadLocalStorage() {
+            try {
+                const u = localStorage.getItem('whatNowUser');
+                if (u) state.user = JSON.parse(u);
+
+                const logged = localStorage.getItem('whatNowLoggedIn');
+                if (logged === 'true') state.isLoggedIn = true;
+
+                const favs = localStorage.getItem('whatNowFavorites');
+                if (favs) state.favorites = JSON.parse(favs);
+
+                const hist = localStorage.getItem('whatNowHistory');
+                if (hist) state.history = JSON.parse(hist);
+
+                const rec = localStorage.getItem('whatNowRecent');
+                if (rec) state.recentSuggestions = JSON.parse(rec);
+
+                const pref = localStorage.getItem('whatNowPreferences');
+                if (pref) state.preferences = JSON.parse(pref);
+
+                const th = localStorage.getItem('whatNowTheme');
+                if (th) state.theme = th;
+
+                const strk = localStorage.getItem('whatNowStreak');
+                if (strk) state.streak = parseInt(strk) || 1;
+
+            } catch(e) {
+                console.error("Storage load error", e);
+            }
+        }
+
+        function saveStateToStorage() {
+            localStorage.setItem('whatNowUser', JSON.stringify(state.user));
+            localStorage.setItem('whatNowLoggedIn', state.isLoggedIn ? 'true' : 'false');
+            localStorage.setItem('whatNowFavorites', JSON.stringify(state.favorites));
+            localStorage.setItem('whatNowHistory', JSON.stringify(state.history));
+            localStorage.setItem('whatNowRecent', JSON.stringify(state.recentSuggestions));
+            localStorage.setItem('whatNowPreferences', JSON.stringify(state.preferences));
+            localStorage.setItem('whatNowTheme', state.theme);
+            localStorage.setItem('whatNowStreak', state.streak.toString());
+        }
+
+        /* ============================================================
+           3. NAVIGATION & VIEW SWITCHING
+           ============================================================ */
+        function showPage(pageId) {
+            document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.toggle('active', link.getAttribute('data-page') === pageId);
+            });
+            document.querySelectorAll('.mobile-nav-item').forEach(item => {
+                item.classList.toggle('active', item.innerText.toLowerCase().includes(pageId));
+            });
+            document.querySelectorAll('.sidebar-item').forEach(item => {
+                item.classList.toggle('active', item.innerText.toLowerCase().includes(pageId));
+            });
+
+            const targetSection = document.getElementById(`page-${pageId}`);
+            if (targetSection) {
+                targetSection.classList.add('active');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            if (pageId === 'favorites') renderFavorites();
+            if (pageId === 'history') renderHistory();
+            if (pageId === 'profile') updateProfileView();
+        }
+
+        function handleHeroWhatNow() {
+            showPage('discover');
+            const target = document.getElementById('recommendationEngineBox');
+            if (target) target.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function openMobileMenu() {
+            document.getElementById('mobileDrawer').classList.add('active');
+            document.getElementById('drawerOverlay').classList.add('active');
+        }
+
+        function closeMobileMenu() {
+            document.getElementById('mobileDrawer').classList.remove('active');
+            document.getElementById('drawerOverlay').classList.remove('active');
+        }
+
+        /* ============================================================
+           4. AUTHENTICATION SYSTEM (LOCAL STORAGE)
+           ============================================================ */
+        function updateAuthUI() {
+            const deskActions = document.getElementById('desktopAuthActions');
+            const mobAuth = document.getElementById('mobileAuthContainer');
+            const heading = document.getElementById('userWelcomeHeading');
+
+            if (state.isLoggedIn) {
+                const initials = state.user.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+                deskActions.innerHTML = `
+                    <div class="user-avatar-pill" onclick="showPage('profile')">
+                        <div class="avatar-circle">${initials}</div>
+                        <span style="font-weight:600; font-size:0.9rem;">${escapeHtml(state.user.name)}</span>
+                    </div>
+                    <button class="btn btn-outline" style="padding:8px 14px; font-size:0.85rem;" onclick="logoutUser()">Logout</button>
+                `;
+                mobAuth.innerHTML = `
+                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                        <div class="avatar-circle" style="width:40px; height:40px; font-size:1.1rem;">${initials}</div>
+                        <div>
+                            <div style="font-weight:700;">${escapeHtml(state.user.name)}</div>
+                            <div style="color:var(--text-muted); font-size:0.8rem;">${escapeHtml(state.user.email)}</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-danger" style="width:100%;" onclick="logoutUser(); closeMobileMenu();">LOGOUT</button>
+                `;
+                if (heading) heading.innerText = `Hey there, ${state.user.name.split(' ')[0]}! 👋`;
+            } else {
+                deskActions.innerHTML = `
+                    <button class="btn btn-outline" onclick="openModal('login')">Login</button>
+                    <button class="btn btn-primary" onclick="openModal('register')">Get Started</button>
+                `;
+                mobAuth.innerHTML = `
+                    <button class="btn btn-primary" style="width:100%; margin-bottom:8px;" onclick="openModal('login'); closeMobileMenu();">LOGIN</button>
+                    <button class="btn btn-secondary" style="width:100%;" onclick="openModal('register'); closeMobileMenu();">REGISTER</button>
+                `;
+                if (heading) heading.innerText = `Hey there! 👋`;
+            }
+
+            updateProfileView();
+        }
+
+        function openModal(id) {
+            const overlay = document.getElementById(`modal${capitalize(id)}`);
+            if (overlay) overlay.classList.add('active');
+        }
+
+        function closeModal(id) {
+            const overlay = document.getElementById(`modal${capitalize(id)}`);
+            if (overlay) overlay.classList.remove('active');
+        }
+
+        function setupFormValidations() {
+            const pass = document.getElementById('regPassword');
+            const confirm = document.getElementById('regConfirmPassword');
+            if (confirm && pass) {
+                confirm.addEventListener('input', () => {
+                    const err = document.getElementById('regConfirmErr');
+                    if (confirm.value !== pass.value) {
+                        confirm.classList.add('invalid');
+                        if (err) err.classList.add('active');
+                    } else {
+                        confirm.classList.remove('invalid');
+                        confirm.classList.add('valid');
+                        if (err) err.classList.remove('active');
+                    }
+                });
+            }
+        }
+
+        function handleLoginSubmit(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value.trim();
+            const pass = document.getElementById('loginPassword').value.trim();
+
+            if (!email || !pass) {
+                showToast("Please fill in all fields", "⚠️");
+                return;
+            }
+
+            state.user.email = email;
+            if (state.user.name === 'Guest User') {
+                state.user.name = email.split('@')[0];
+            }
+            state.isLoggedIn = true;
+            saveStateToStorage();
+            updateAuthUI();
+            closeModal('login');
+            showToast("Successfully logged in! 👋", "✨");
+            showPage('discover');
+        }
+
+        function handleRegisterSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('regName').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const pass = document.getElementById('regPassword').value.trim();
+            const confirm = document.getElementById('regConfirmPassword').value.trim();
+
+            if (pass.length < 8) {
+                showToast("Password must be at least 8 characters", "⚠️");
+                return;
+            }
+            if (pass !== confirm) {
+                showToast("Passwords do not match", "⚠️");
+                return;
+            }
+
+            state.user = { name, email };
+            state.isLoggedIn = true;
+            saveStateToStorage();
+            updateAuthUI();
+            closeModal('register');
+            showToast("Account created successfully! 🎉", "✨");
+            showPage('discover');
+        }
+
+        function handleEditProfileSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('editProfileName').value.trim();
+            const email = document.getElementById('editProfileEmail').value.trim();
+            if (name && email) {
+                state.user.name = name;
+                state.user.email = email;
+                saveStateToStorage();
+                updateAuthUI();
+                closeModal('edit-profile');
+                showToast("Profile updated successfully 👤", "💾");
+            }
+        }
+
+        function logoutUser() {
+            state.isLoggedIn = false;
+            saveStateToStorage();
+            updateAuthUI();
+            showToast("Logged out successfully", "👋");
+            showPage('home');
+        }
+
+        /* ============================================================
+           5. SELECTION CONTROLS (MOOD, TIME, CATEGORY)
+           ============================================================ */
+        function selectMood(moodName, el) {
+            state.selectedMood = moodName;
+            document.querySelectorAll('.mood-card').forEach(card => card.classList.remove('selected'));
+            if (el) el.classList.add('selected');
+        }
+
+        function selectDuration(timeStr, el) {
+            state.selectedDuration = timeStr;
+            document.querySelectorAll('.time-card').forEach(card => card.classList.remove('selected'));
+            if (el) el.classList.add('selected');
+        }
+
+        function selectCategory(catName, el) {
+            state.selectedCategory = catName;
+            document.querySelectorAll('.cat-chip').forEach(chip => chip.classList.remove('selected'));
+            if (el) el.classList.add('selected');
+        }
+
+        /* ============================================================
+           6. RECOMMENDATION ALGORITHM ENGINE
+           ============================================================ */
+        function calculateScore(activity) {
+            let score = 0;
+
+            // Mood match (+40)
+            if (activity.mood === state.selectedMood) {
+                score += 40;
+            } else {
+                score += 10;
+            }
+
+            // Category match (+30)
+            if (state.selectedCategory === 'Any' || activity.category === state.selectedCategory) {
+                score += 30;
+            }
+
+            // Duration match (+20)
+            if (activity.duration === state.selectedDuration) {
+                score += 20;
+            } else {
+                score += 5;
+            }
+
+            // Has not been recently shown (+10)
+            if (!state.recentSuggestions.includes(activity.id)) {
+                score += 10;
+            }
+
+            return Math.min(100, score);
+        }
+
+        function generateRecommendation() {
+            const mainBtn = document.getElementById('whatNowMainBtn');
+            if (mainBtn) {
+                mainBtn.disabled = true;
+                mainBtn.innerText = "✨ THINKING...";
+            }
+
+            showLoading("Finding something for you...");
+
+            setTimeout(() => {
+                hideLoading();
+                if (mainBtn) {
+                    mainBtn.disabled = false;
+                    mainBtn.innerText = "✨ WHAT NOW?";
+                }
+
+                // Score all activities
+                const scoredList = ACTIVITIES.map(act => ({
+                    activity: act,
+                    score: calculateScore(act)
+                }));
+
+                // Sort descending
+                scoredList.sort((a, b) => b.score - a.score);
+
+                // Filter top scoring group
+                const maxScore = scoredList[0].score;
+                const topCandidates = scoredList.filter(item => item.score >= maxScore - 5);
+
+                // Pick random candidate from top group
+                const chosen = topCandidates[Math.floor(Math.random() * topCandidates.length)];
+                
+                state.currentRecommendation = chosen.activity;
+                const matchPercent = Math.max(75, chosen.score);
+
+                // Record recent suggestion to avoid repetition
+                state.recentSuggestions.unshift(chosen.activity.id);
+                if (state.recentSuggestions.length > 8) state.recentSuggestions.pop();
+
+                // Record to history
+                recordToHistory(chosen.activity);
+                checkAndUpdateStreak();
+                saveStateToStorage();
+                updateStatistics();
+
+                // Display result card
+                showRecommendationResult(chosen.activity, matchPercent);
+                showToast("✨ New suggestion found!", "✨");
+            }, 1000);
+        }
+
+        function showRecommendationResult(activity, matchScore) {
+            const container = document.getElementById('resultContainer');
+            document.getElementById('resultIcon').innerText = activity.icon;
+            document.getElementById('resultTitle').innerText = activity.title;
+            document.getElementById('resultDesc').innerText = activity.description;
+            document.getElementById('resultCategory').innerText = `${activity.icon} ${activity.category}`;
+            document.getElementById('resultDuration').innerText = `⏱ ${activity.duration}`;
+            document.getElementById('resultDifficulty').innerText = `⭐ ${activity.difficulty}`;
+            document.getElementById('resultLocation').innerText = `📍 ${activity.location}`;
+            document.getElementById('resultMatchScore').innerText = `${matchScore}% MATCH`;
+
+            const fill = document.getElementById('matchScoreFill');
+            fill.style.width = '0%';
+
+            container.classList.add('active');
+            container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            setTimeout(() => {
+                fill.style.width = `${matchScore}%`;
+            }, 100);
+
+            // Update Save Button state
+            const saveBtn = document.getElementById('saveFavBtn');
+            const isFav = state.favorites.some(f => f.id === activity.id);
+            saveBtn.innerText = isFav ? "❤️ SAVED" : "❤️ SAVE";
+            saveBtn.className = isFav ? "btn btn-primary" : "btn btn-secondary";
+        }
+
+        function tryAgain() {
+            showToast("Finding another idea...", "🔄");
+            generateRecommendation();
+        }
+
+        /* ============================================================
+           7. FAVORITES FUNCTIONALITY
+           ============================================================ */
+        function toggleSaveFavoriteCurrent() {
+            if (!state.currentRecommendation) return;
+            toggleFavorite(state.currentRecommendation);
+            const saveBtn = document.getElementById('saveFavBtn');
+            const isFav = state.favorites.some(f => f.id === state.currentRecommendation.id);
+            saveBtn.innerText = isFav ? "❤️ SAVED" : "❤️ SAVE";
+            saveBtn.className = isFav ? "btn btn-primary" : "btn btn-secondary";
+        }
+
+        function toggleFavorite(activity) {
+            const idx = state.favorites.findIndex(f => f.id === activity.id);
+            if (idx >= 0) {
+                state.favorites.splice(idx, 1);
+                showToast("Removed from favorites 💔", "💔");
+            } else {
+                state.favorites.push(activity);
+                showToast("Added to your favorites ❤️", "❤️");
+            }
+            saveStateToStorage();
+            updateStatistics();
+            renderFavorites();
+        }
+
+        function renderFavorites() {
+            const grid = document.getElementById('favoritesGrid');
+            const empty = document.getElementById('favoritesEmptyState');
+            if (!grid) return;
+
+            grid.innerHTML = '';
+            if (state.favorites.length === 0) {
+                if (empty) empty.style.display = 'flex';
+                return;
+            }
+
+            if (empty) empty.style.display = 'none';
+
+            state.favorites.forEach(act => {
+                const card = document.createElement('div');
+                card.className = 'act-card';
+                card.innerHTML = `
+                    <div>
+                        <div style="font-size:2.5rem; margin-bottom:10px;">${act.icon}</div>
+                        <h4 style="font-size:1.15rem; font-weight:700; margin-bottom:6px;">${escapeHtml(act.title)}</h4>
+                        <p style="color:var(--text-muted); font-size:0.88rem; line-height:1.4;">${escapeHtml(act.description)}</p>
+                    </div>
+                    <div>
+                        <div style="display:flex; gap:6px; margin-bottom:12px;">
+                            <span class="badge">${act.category}</span>
+                            <span class="badge">⏱ ${act.duration}</span>
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <button class="btn btn-primary" style="flex:1; padding:8px; font-size:0.85rem;" onclick="tryFavoriteNow(${act.id})">TRY NOW</button>
+                            <button class="btn btn-danger" style="padding:8px 12px; font-size:0.85rem;" onclick="removeFavById(${act.id})">REMOVE</button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function removeFavById(id) {
+            const act = ACTIVITIES.find(a => a.id === id);
+            if (act) toggleFavorite(act);
+        }
+
+        function tryFavoriteNow(id) {
+            const act = ACTIVITIES.find(a => a.id === id);
+            if (act) {
+                state.currentRecommendation = act;
+                showPage('discover');
+                showRecommendationResult(act, 95);
+            }
+        }
+
+        /* ============================================================
+           8. HISTORY FUNCTIONALITY
+           ============================================================ */
+        function recordToHistory(activity) {
+            const now = new Date();
+            const entry = {
+                activity: activity,
+                dateStr: now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+                timeStr: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                timestamp: now.getTime()
+            };
+            state.history.unshift(entry);
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('historyListContainer');
+            const empty = document.getElementById('historyEmptyState');
+            if (!container) return;
+
+            container.innerHTML = '';
+            if (state.history.length === 0) {
+                if (empty) empty.style.display = 'flex';
+                return;
+            }
+
+            if (empty) empty.style.display = 'none';
+
+            state.history.forEach((item, index) => {
+                const row = document.createElement('div');
+                row.className = 'card';
+                row.style.padding = '16px 24px';
+                row.style.display = 'flex';
+                row.style.alignItems = 'center';
+                row.style.justifySpaceBetween = 'space-between';
+                row.style.gap = '16px';
+                row.style.flexWrap = 'wrap';
+
+                row.innerHTML = `
+                    <div style="display:flex; align-items:center; gap:16px; flex:1;">
+                        <div style="font-size:2rem;">${item.activity.icon}</div>
+                        <div>
+                            <div style="font-weight:700; font-size:1.05rem;">${escapeHtml(item.activity.title)}</div>
+                            <div style="display:flex; gap:8px; margin-top:4px;">
+                                <span class="badge" style="font-size:0.75rem;">${item.activity.category}</span>
+                                <span class="badge" style="font-size:0.75rem;">⏱ ${item.activity.duration}</span>
+                                <span style="color:var(--text-dim); font-size:0.8rem; align-self:center;">${item.dateStr} • ${item.timeStr}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-secondary" style="padding:8px 12px; font-size:0.85rem;" onclick="tryFavoriteNow(${item.activity.id})">TRY AGAIN</button>
+                        <button class="btn btn-outline" style="padding:8px 12px; font-size:0.85rem;" onclick="deleteHistoryItem(${index})">DELETE</button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function deleteHistoryItem(index) {
+            state.history.splice(index, 1);
+            saveStateToStorage();
+            renderHistory();
+            updateStatistics();
+            showToast("Item deleted from history", "🗑");
+        }
+
+        function confirmClearHistory() {
+            if (confirm("Are you sure you want to clear your entire activity history?")) {
+                state.history = [];
+                saveStateToStorage();
+                renderHistory();
+                updateStatistics();
+                showToast("History cleared 🗑", "🗑");
+            }
+        }
+
+        /* ============================================================
+           9. SEARCH FUNCTIONALITY
+           ============================================================ */
+        function searchActivities() {
+            const query = document.getElementById('activitySearchInput').value.toLowerCase().trim();
+            const wrapper = document.getElementById('searchResultWrapper');
+            const grid = document.getElementById('searchGrid');
+
+            if (!query) {
+                wrapper.style.display = 'none';
+                return;
+            }
+
+            const matches = ACTIVITIES.filter(act => 
+                act.title.toLowerCase().includes(query) ||
+                act.description.toLowerCase().includes(query) ||
+                act.category.toLowerCase().includes(query) ||
+                act.mood.toLowerCase().includes(query)
+            );
+
+            wrapper.style.display = 'block';
+            grid.innerHTML = '';
+
+            if (matches.length === 0) {
+                grid.innerHTML = `<div style="color:var(--text-muted); padding:20px;">No activities found matching "${escapeHtml(query)}"</div>`;
+                return;
+            }
+
+            matches.forEach(act => {
+                const card = document.createElement('div');
+                card.className = 'act-card';
+                card.innerHTML = `
+                    <div>
+                        <div style="font-size:2rem; margin-bottom:8px;">${act.icon}</div>
+                        <h4 style="font-size:1rem; font-weight:700; margin-bottom:4px;">${escapeHtml(act.title)}</h4>
+                        <p style="color:var(--text-muted); font-size:0.85rem;">${escapeHtml(act.description)}</p>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span class="badge">${act.category}</span>
+                        <button class="btn btn-primary" style="padding:6px 12px; font-size:0.8rem;" onclick="tryFavoriteNow(${act.id})">TRY NOW</button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        /* ============================================================
+           10. STREAK & STATISTICS
+           ============================================================ */
+        function checkAndUpdateStreak() {
+            const today = new Date().toISOString().split('T')[0];
+            if (state.lastStreakDate !== today) {
+                state.streak += 1;
+                state.lastStreakDate = today;
+            }
+        }
+
+        function updateStatistics() {
+            const tried = state.history.length;
+            const favs = state.favorites.length;
+            const streak = state.streak;
+            const uniqueCats = new Set(state.history.map(h => h.activity.category)).size;
+
+            document.getElementById('statTriedCount').innerText = tried;
+            document.getElementById('statFavsCount').innerText = favs;
+            document.getElementById('statStreakCount').innerText = streak;
+            document.getElementById('statCatsCount').innerText = uniqueCats;
+
+            document.getElementById('profileStatTried').innerText = tried;
+            document.getElementById('profileStatFavs').innerText = favs;
+            document.getElementById('profileStatStreak').innerText = streak;
+            document.getElementById('profileStatCats').innerText = uniqueCats;
+        }
+
+        function updateProfileView() {
+            const nameDisp = document.getElementById('profileNameDisplay');
+            const emailDisp = document.getElementById('profileEmailDisplay');
+            const avatar = document.getElementById('profileAvatarBig');
+            const editName = document.getElementById('editProfileName');
+            const editEmail = document.getElementById('editProfileEmail');
+
+            if (nameDisp) nameDisp.innerText = state.user.name;
+            if (emailDisp) emailDisp.innerText = state.user.email;
+            if (avatar) avatar.innerText = state.user.name.charAt(0).toUpperCase();
+
+            if (editName) editName.value = state.user.name;
+            if (editEmail) editEmail.value = state.user.email;
+        }
+
+        /* ============================================================
+           11. SETTINGS & THEME TOGGLE
+           ============================================================ */
+        function toggleThemeMode() {
+            state.theme = state.theme === 'dark' ? 'light' : 'dark';
+            applyTheme(state.theme);
+            saveStateToStorage();
+        }
+
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            const lbl = document.getElementById('themeLabelText');
+            const chk = document.getElementById('themeToggleCheckbox');
+            if (lbl) lbl.innerText = theme === 'dark' ? 'Dark Mode enabled' : 'Light Mode enabled';
+            if (chk) chk.checked = (theme === 'dark');
+        }
+
+        function saveSettings() {
+            const mood = document.getElementById('settingDefaultMood').value;
+            const cat = document.getElementById('settingDefaultCat').value;
+            state.preferences = { defaultMood: mood, preferredCategory: cat };
+            saveStateToStorage();
+            showToast("Settings saved successfully 💾", "💾");
+        }
+
+        /* ============================================================
+           12. SHARE & TOAST UTILITIES
+           ============================================================ */
+        function shareActivity() {
+            if (!state.currentRecommendation) return;
+            const text = `Check out this activity recommendation from WHAT NOW?: "${state.currentRecommendation.title} - ${state.currentRecommendation.description}"`;
+            
+            if (navigator.share) {
+                navigator.share({ title: 'WHAT NOW? Recommendation', text: text, url: window.location.href })
+                    .catch(() => {});
+            } else {
+                navigator.clipboard.writeText(text);
+                showToast("Copied activity recommendation to clipboard! 📋", "↗");
+            }
+        }
+
+        function showToast(message, icon = "✨") {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `<span>${icon}</span> <span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.animation = 'toastOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards';
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+
+        function showLoading(text) {
+            const overlay = document.getElementById('loadingOverlay');
+            const txt = document.getElementById('loadingText');
+            if (txt) txt.innerText = text || "Finding something for you...";
+            if (overlay) overlay.classList.add('active');
+        }
+
+        function hideLoading() {
+            const overlay = document.getElementById('loadingOverlay');
+            if (overlay) overlay.classList.remove('active');
+        }
+
+        function escapeHtml(str) {
+            return (str || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        function capitalize(str) {
+            return str.charAt(0).toUpperCase() + str.slice(1);
+        }
+    </script>
+</body>
+</html>
